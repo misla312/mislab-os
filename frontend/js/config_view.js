@@ -8,6 +8,7 @@ let cachedBt = [];
 let btLoaded = false;
 let btPairStatus = "";
 let powerConfirm = null; // "reboot" | "shutdown" | null
+let powerStatusMsg = "";
 let gitSyncMsg = "IDLE";
 let gitSyncState = "idle"; // idle | syncing | updated | uptodate | error
 let gitCurrentRev = "--";
@@ -417,12 +418,12 @@ function renderDisplayTab(body, state, sendEvent) {
         <button type="button" class="btn-flat is-active" id="btn-test-standby">TEST STANDBY</button>
       </div>
     </div>
-    <div class="cfg-row" style="border-bottom:none;padding-top:12px;">
-      <span class="cfg-label">POWER CONTROL</span>
+    <div class="cfg-row" style="border-bottom:none;padding-top:10px;">
+      <span class="cfg-label">${powerStatusMsg ? `<span style="color:var(--amber);">${powerStatusMsg}</span>` : "POWER CONTROL"}</span>
       <div style="display:flex;gap:10px;align-items:center;">
         ${
           powerConfirm
-            ? `<span style="color:var(--amber);font-size:12px;">CONFIRM ${powerConfirm.toUpperCase()}?</span>
+            ? `<span style="color:var(--amber);font-size:11px;">CONFIRM ${powerConfirm.toUpperCase()}?</span>
                <button type="button" class="btn-flat is-danger" id="btn-pwr-yes" data-cfg-idx="${powerConfirm === "reboot" ? 3 : 4}">YES</button>
                <button type="button" class="btn-flat" id="btn-pwr-no">NO</button>`
             : `<button type="button" class="btn-flat is-amber" id="btn-reboot" data-cfg-idx="3">REBOOT</button>
@@ -453,23 +454,37 @@ function renderDisplayTab(body, state, sendEvent) {
   });
 
   if (powerConfirm) {
-    body.querySelector("#btn-pwr-yes").addEventListener("click", () => {
-      fetch(`/api/system/power/${powerConfirm}`, { method: "POST" }).finally(() => {
-        powerConfirm = null;
-        sendEvent({ type: "set_config_tab", tab: state.config_tab });
-      });
+    const yesBtn = body.querySelector("#btn-pwr-yes");
+    if (yesBtn) yesBtn.classList.add("enc-focus");
+    yesBtn.addEventListener("click", () => {
+      powerStatusMsg = "SENDING POWER CMD...";
+      fetch(`/api/system/power/${powerConfirm}`, { method: "POST" })
+        .then((r) => r.json())
+        .then((d) => {
+          powerStatusMsg = d.message || "DONE";
+        })
+        .catch(() => {
+          powerStatusMsg = "POWER CMD ERR";
+        })
+        .finally(() => {
+          powerConfirm = null;
+          renderDisplayTab(body, state, sendEvent);
+        });
     });
     body.querySelector("#btn-pwr-no").addEventListener("click", () => {
       powerConfirm = null;
-      sendEvent({ type: "set_config_tab", tab: state.config_tab });
+      powerStatusMsg = "";
+      renderDisplayTab(body, state, sendEvent);
     });
   } else {
     body.querySelector("#btn-reboot").addEventListener("click", () => {
       powerConfirm = "reboot";
+      powerStatusMsg = "";
       renderDisplayTab(body, state, sendEvent);
     });
     body.querySelector("#btn-shutdown").addEventListener("click", () => {
       powerConfirm = "shutdown";
+      powerStatusMsg = "";
       renderDisplayTab(body, state, sendEvent);
     });
   }

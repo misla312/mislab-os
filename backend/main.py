@@ -202,7 +202,7 @@ async def api_system_power(action: str) -> dict:
         return {"ok": False, "message": "Invalid power action"}
     if state_manager.config.get("simulation_mode", True):
         return {"ok": True, "simulated": True, "message": f"SIM MODE: {action.upper()} ACKNOWLEDGED"}
-    cmd = ["sudo", "reboot"] if action == "reboot" else ["sudo", "shutdown", "-h", "now"]
+    cmd = ["sudo", "-n", "reboot"] if action == "reboot" else ["sudo", "-n", "shutdown", "-h", "now"]
     subprocess.Popen(cmd)
     return {"ok": True, "simulated": False, "message": f"{action.upper()} INITIATED"}
 
