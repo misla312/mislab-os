@@ -8,7 +8,10 @@ let cachedBt = [];
 let btLoaded = false;
 let btPairStatus = "";
 let powerConfirm = null; // "reboot" | "shutdown" | null
-let gitSyncMsg = "";
+let gitSyncMsg = "IDLE";
+let gitSyncState = "idle"; // idle | syncing | updated | uptodate | error
+let gitCurrentRev = "--";
+let gitRevLoaded = false;
 let lastHandledClickSeq = 0;
 
 export function openQwertyModal(title, initialValue, onConfirm) {
@@ -508,20 +511,52 @@ function renderGpsTimeTab(body, state, sendEvent) {
 
 function renderSystemTab(body, state, sendEvent) {
   const t = state.telemetry || {};
+  if (!gitRevLoaded) {
+    gitRevLoaded = true;
+    fetch("/api/system/git-info")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.rev) {
+          gitCurrentRev = d.rev;
+          if (gitSyncState === "idle") {
+            gitSyncMsg = `READY // HEAD ${d.rev}`;
+          }
+          const revEl = body.querySelector("#git-rev-val");
+          const msgEl = body.querySelector("#git-sync-msg");
+          if (revEl) revEl.textContent = `MISLAB // v1.0 (${d.rev})`;
+          if (msgEl && gitSyncState === "idle") msgEl.textContent = gitSyncMsg;
+        }
+      })
+      .catch(() => {});
+  }
+
+  const barPct =
+    gitSyncState === "syncing"
+      ? "55%"
+      : gitSyncState === "idle"
+      ? "0%"
+      : "100%";
+  const barCls = `git-sync-bar-fill is-${gitSyncState}`;
+
   body.innerHTML = `
     <div class="cfg-row">
       <span class="cfg-label">OS VERSION</span>
-      <span class="cfg-val">MISLAB // OS v1.0</span>
+      <span class="cfg-val" id="git-rev-val">MISLAB // v1.0 (${gitCurrentRev})</span>
     </div>
     <div class="cfg-row">
       <span class="cfg-label">DISK FREE</span>
       <span class="cfg-val">${t.disk_free_gb ?? "--"} / ${t.disk_total_gb ?? "--"} GB</span>
     </div>
-    <div class="cfg-row">
-      <span class="cfg-label">GIT SYNC</span>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <span style="font-size:10px;color:var(--gray);max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${gitSyncMsg}</span>
+    <div class="cfg-row" style="flex-direction:column;align-items:stretch;gap:5px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="cfg-label">GIT SYNC</span>
         <button type="button" class="btn-flat is-active" id="btn-git-sync" data-cfg-idx="0">SYNC &amp; RELOAD</button>
+      </div>
+      <div class="git-sync-status-wrap">
+        <div class="git-sync-status-text" id="git-sync-msg">${gitSyncMsg}</div>
+        <div class="git-sync-bar-track">
+          <div class="${barCls}" style="width:${barPct};"></div>
+        </div>
       </div>
     </div>
     <div class="cfg-row">
@@ -554,22 +589,35 @@ function renderSystemTab(body, state, sendEvent) {
   });
 
   body.querySelector("#btn-git-sync").addEventListener("click", () => {
-    gitSyncMsg = "SYNCING...";
+    gitSyncState = "syncing";
+    gitSyncMsg = "CONNECTING GITHUB // PULLING...";
     renderSystemTab(body, state, sendEvent);
     fetch("/api/system/git-sync", { method: "POST" })
       .then((r) => r.json())
       .then((d) => {
-        gitSyncMsg = d.output || "DONE";
-        if (d.ok) {
+        if (d.rev) gitCurrentRev = d.rev;
+        if (!d.ok) {
+          gitSyncState = "error";
+          gitSyncMsg = d.output || "SYNC FAILED";
+          renderSystemTab(body, state, sendEvent);
+          return;
+        }
+        if (d.updated) {
+          gitSyncState = "updated";
+          gitSyncMsg = `UPDATED -> ${d.rev} // RELOADING...`;
+          renderSystemTab(body, state, sendEvent);
           setTimeout(() => {
             window.location.replace(`/?sync=${Date.now()}`);
-          }, 600);
+          }, 900);
         } else {
+          gitSyncState = "uptodate";
+          gitSyncMsg = `UP TO DATE (${d.rev})`;
           renderSystemTab(body, state, sendEvent);
         }
       })
       .catch(() => {
-        gitSyncMsg = "SYNC ERR";
+        gitSyncState = "error";
+        gitSyncMsg = "NETWORK / SERVER ERR";
         renderSystemTab(body, state, sendEvent);
       });
   });

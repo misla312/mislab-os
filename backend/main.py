@@ -114,8 +114,25 @@ async def api_bt_pair(payload: dict) -> dict:
     return await asyncio.to_thread(pair_bluetooth_device, mac, name, sim)
 
 
+def _get_git_rev() -> str:
+    try:
+        res = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=str(BASE_DIR),
+            capture_output=True,
+            text=True,
+            timeout=3,
+        )
+        if res.returncode == 0 and res.stdout.strip():
+            return res.stdout.strip()
+    except Exception:
+        pass
+    return "unknown"
+
+
 def _run_git_sync() -> dict:
     try:
+        before_rev = _get_git_rev()
         res = subprocess.run(
             ["git", "pull", "--ff-only"],
             cwd=str(BASE_DIR),
@@ -123,12 +140,24 @@ def _run_git_sync() -> dict:
             text=True,
             timeout=15,
         )
+        after_rev = _get_git_rev()
+        out = (res.stdout or res.stderr or "OK").strip()[:200]
+        updated = res.returncode == 0 and (before_rev != after_rev or "Updating" in out)
         return {
             "ok": res.returncode == 0,
-            "output": (res.stdout or res.stderr or "OK").strip()[:200],
+            "updated": updated,
+            "before_rev": before_rev,
+            "rev": after_rev,
+            "output": out,
         }
     except Exception as exc:
-        return {"ok": False, "output": f"ERR: {exc}"}
+        return {"ok": False, "updated": False, "rev": _get_git_rev(), "output": f"ERR: {exc}"}
+
+
+@app.get("/api/system/git-info")
+async def api_git_info() -> dict:
+    rev = await asyncio.to_thread(_get_git_rev)
+    return {"rev": rev}
 
 
 @app.post("/api/system/git-sync")
