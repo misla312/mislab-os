@@ -561,7 +561,9 @@ function renderSystemTab(body, state, sendEvent) {
       .then((d) => {
         gitSyncMsg = d.output || "DONE";
         if (d.ok) {
-          setTimeout(() => window.location.reload(), 600);
+          setTimeout(() => {
+            window.location.replace(`/?sync=${Date.now()}`);
+          }, 600);
         } else {
           renderSystemTab(body, state, sendEvent);
         }
