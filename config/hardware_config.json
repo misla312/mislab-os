@@ -1,0 +1,33 @@
+{
+  "simulation_mode": true,
+  "platform": "raspberry_pi_4b",
+  "gpio_pins_bcm": {
+    "encoder_ec11": {
+      "clk": 17,
+      "dt": 27,
+      "sw": 22
+    },
+    "softkeys": {
+      "softkey_1": 5,
+      "softkey_2": 6,
+      "softkey_3": 13,
+      "softkey_4": 19
+    },
+    "home_button": 26,
+    "toggle_switches": {
+      "sw1": 23,
+      "sw2": 24
+    }
+  },
+  "switches": {
+    "sw1": "MUTE_AUDIO",
+    "sw2": "UNASSIGNED"
+  },
+  "available_functions": [
+    "UNASSIGNED",
+    "RF_PWR",
+    "SYS_ARM",
+    "MUTE_AUDIO",
+    "NIGHT_MODE"
+  ]
+}

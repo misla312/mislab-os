@@ -1,0 +1,143 @@
+"""FastAPI + WebSocket server for the 800x480 MISLAB // OS Ground Station."""
+
+from __future__ import annotations
+
+import asyncio
+import subprocess
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Set
+
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from backend.state_manager import pair_bluetooth_device, scan_bluetooth_devices, scan_wifi_networks, state_manager
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BASE_DIR / "frontend"
+
+
+class ConnectionManager:
+    """Tracks active WebSocket clients for instant state synchronization."""
+
+    def __init__(self) -> None:
+        self.active_connections: Set[WebSocket] = set()
+
+    async def connect(self, websocket: WebSocket) -> None:
+        await websocket.accept()
+        self.active_connections.add(websocket)
+
+    def disconnect(self, websocket: WebSocket) -> None:
+        self.active_connections.discard(websocket)
+
+    async def broadcast(self, message: dict) -> None:
+        stale: list[WebSocket] = []
+        for connection in list(self.active_connections):
+            try:
+                await connection.send_json(message)
+            except Exception:
+                stale.append(connection)
+        for conn in stale:
+            self.disconnect(conn)
+
+
+manager = ConnectionManager()
+
+
+async def _telemetry_loop() -> None:
+    tick = 0
+    while True:
+        await asyncio.sleep(1.0)
+        tick += 1
+        changed = state_manager.tick_background()
+        if manager.active_connections and (changed or tick % 3 == 0):
+            payload = state_manager.refresh_telemetry()
+            await manager.broadcast(payload)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    task = asyncio.create_task(_telemetry_loop())
+    try:
+        yield
+    finally:
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+
+
+app = FastAPI(title="MISLAB // Avionics Ground Station", version="1.0.0", lifespan=lifespan)
+app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
+
+
+@app.get("/")
+async def serve_index() -> FileResponse:
+    return FileResponse(str(FRONTEND_DIR / "index.html"))
+
+
+@app.get("/api/state")
+async def get_state() -> dict:
+    return state_manager.refresh_telemetry()
+
+
+@app.get("/api/wifi-scan")
+async def api_wifi_scan() -> dict:
+    return {"networks": scan_wifi_networks()}
+
+
+@app.get("/api/bt-scan")
+async def api_bt_scan() -> dict:
+    return {"devices": scan_bluetooth_devices()}
+
+
+@app.post("/api/bt-pair")
+async def api_bt_pair(payload: dict) -> dict:
+    mac = str(payload.get("mac", ""))
+    name = str(payload.get("name", "DEVICE"))
+    sim = bool(state_manager.config.get("simulation_mode", True))
+    return pair_bluetooth_device(mac, name, sim)
+
+
+@app.post("/api/system/git-sync")
+async def api_git_sync() -> dict:
+    try:
+        res = subprocess.run(
+            ["git", "pull"],
+            cwd=str(BASE_DIR),
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        return {
+            "ok": res.returncode == 0,
+            "output": (res.stdout or res.stderr or "OK").strip()[:200],
+        }
+    except Exception as exc:
+        return {"ok": False, "output": f"SIM/ERR: {exc}"}
+
+
+@app.post("/api/system/power/{action}")
+async def api_system_power(action: str) -> dict:
+    if action not in ("reboot", "shutdown"):
+        return {"ok": False, "message": "Invalid power action"}
+    if state_manager.config.get("simulation_mode", True):
+        return {"ok": True, "simulated": True, "message": f"SIM MODE: {action.upper()} ACKNOWLEDGED"}
+    cmd = ["sudo", "reboot"] if action == "reboot" else ["sudo", "shutdown", "-h", "now"]
+    subprocess.Popen(cmd)
+    return {"ok": True, "simulated": False, "message": f"{action.upper()} INITIATED"}
+
+
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket) -> None:
+    await manager.connect(websocket)
+    try:
+        await websocket.send_json(state_manager.refresh_telemetry())
+        while True:
+            data = await websocket.receive_json()
+            updated_state = state_manager.handle_event(data)
+            await manager.broadcast(updated_state)
+    except WebSocketDisconnect:
+        manager.disconnect(websocket)

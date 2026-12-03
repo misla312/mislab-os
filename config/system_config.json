@@ -1,0 +1,52 @@
+{
+  "simulation_mode": true,
+  "platform": "raspberry_pi_4b",
+  "gpio_pins_bcm": {
+    "encoder_ec11": {
+      "clk": 17,
+      "dt": 27,
+      "sw": 22
+    },
+    "softkeys": {
+      "softkey_1": 5,
+      "softkey_2": 6,
+      "softkey_3": 13,
+      "softkey_4": 19
+    },
+    "home_button": 26,
+    "toggle_switches": {
+      "sw1": 23,
+      "sw2": 24
+    }
+  },
+  "switches": {
+    "sw1": "UNASSIGNED",
+    "sw2": "UNASSIGNED",
+    "available_functions": [
+      "UNASSIGNED",
+      "RF_PWR",
+      "SYS_ARM",
+      "MUTE",
+      "NIGHT_MODE"
+    ],
+    "invert_encoder": false
+  },
+  "net_rf": {
+    "wifi_ssid": "",
+    "tailscale_enabled": true,
+    "lora_freq_mhz": 915.0,
+    "lora_sf": 9,
+    "lora_bw_khz": 125,
+    "bluetooth_enabled": true,
+    "bt_device": "NONE"
+  },
+  "display": {
+    "brightness": 100,
+    "theme": "DAY"
+  },
+  "gps_time": {
+    "home_lat": "-33.4489",
+    "home_lon": "-70.6693",
+    "time_format": "LOCAL"
+  }
+}

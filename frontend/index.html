@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MISLAB // Avionics Ground Station</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div id="viewport-stage">
+    <main id="os-screen" role="application" aria-label="MISLAB Avionics Ground Station 800x480">
+      <!-- Top Status Bar: 30px -->
+      <header id="top-bar">
+        <button id="sys-status-btn" class="sys-status is-ok" type="button" title="Estado del sistema / Ack Master Caution">
+          <span class="status-dot">&#9679;</span>
+          <span id="sys-status-text">SYS OK</span>
+        </button>
+
+        <div id="top-switches" class="top-switches">
+          <span id="sw1-top">SW1: OFF</span>
+          <span class="sw-sep">|</span>
+          <span id="sw2-top">SW2: OFF</span>
+        </div>
+      </header>
+
+      <!-- Central Viewport: 404px -->
+      <section id="central-area" aria-live="polite"></section>
+
+      <!-- Bottom Softkey Bar: 46px -->
+      <footer id="softkey-bar" role="toolbar" aria-label="Softkeys"></footer>
+
+      <!-- Screen Dimmer Overlay -->
+      <div id="dim-overlay" aria-hidden="true"></div>
+    </main>
+
+    <!-- Discreet Simulator Bar Outside 800x480 Frame -->
+    <aside id="sim-help-bar" aria-label="Hardware Keyboard Simulator">
+      <div class="sim-keys">
+        <span><kbd>&larr;</kbd><kbd>&rarr;</kbd> ENC</span>
+        <span><kbd>ENTER</kbd> CLICK</span>
+        <span><kbd>1</kbd>-<kbd>4</kbd> SOFTKEYS</span>
+        <span><kbd>ESC</kbd> HOME</span>
+        <span><kbd>Q</kbd> SW1</span>
+        <span><kbd>W</kbd> SW2</span>
+      </div>
+      <div id="hw-event-hud" class="hw-event-hud" aria-live="polite">
+        <span id="hw-event-label">SIM READY</span>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module" src="/static/js/main.js"></script>
+</body>
+</html>
