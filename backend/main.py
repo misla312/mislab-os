@@ -133,6 +133,24 @@ def _get_git_rev() -> str:
 def _run_git_sync() -> dict:
     try:
         before_rev = _get_git_rev()
+        st = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=str(BASE_DIR),
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        stashed = False
+        if st.returncode == 0 and st.stdout.strip():
+            stash_res = subprocess.run(
+                ["git", "stash", "push", "-m", "mislab-auto-sync"],
+                cwd=str(BASE_DIR),
+                capture_output=True,
+                text=True,
+                timeout=8,
+            )
+            stashed = stash_res.returncode == 0 and "No local changes" not in (stash_res.stdout or "")
+
         res = subprocess.run(
             ["git", "pull", "--ff-only"],
             cwd=str(BASE_DIR),
@@ -140,8 +158,21 @@ def _run_git_sync() -> dict:
             text=True,
             timeout=15,
         )
+
+        if stashed:
+            subprocess.run(
+                ["git", "stash", "pop"],
+                cwd=str(BASE_DIR),
+                capture_output=True,
+                text=True,
+                timeout=8,
+            )
+
         after_rev = _get_git_rev()
-        out = (res.stdout or res.stderr or "OK").strip()[:200]
+        if res.returncode != 0:
+            out = (res.stderr or res.stdout or "GIT PULL FAILED").strip()[:200]
+        else:
+            out = (res.stdout or res.stderr or "OK").strip()[:200]
         updated = res.returncode == 0 and (before_rev != after_rev or "Updating" in out)
         return {
             "ok": res.returncode == 0,
