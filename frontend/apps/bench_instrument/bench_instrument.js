@@ -32,7 +32,7 @@ export function renderBenchInstrument(app, { state }) {
     container.innerHTML = `
       ${headerHtml}
       <div class="scope-layout">
-        <canvas id="scope-canvas" width="600" height="310"></canvas>
+        <canvas id="scope-canvas" width="350" height="236"></canvas>
         <div class="scope-readouts">
           <div class="scope-stat"><span>SCALE</span><strong>0-${vmax}V</strong></div>
           <div class="scope-stat"><span>TIMEBASE</span><strong>${b.scope_timebase_ms} ms</strong></div>
@@ -57,13 +57,13 @@ export function renderBenchInstrument(app, { state }) {
       // Subtle 1px graticule
       ctx.strokeStyle = "#141920";
       ctx.lineWidth = 1;
-      for (let x = 0; x < canvas.width; x += 60) {
+      for (let x = 0; x < canvas.width; x += 35) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
         ctx.lineTo(x, canvas.height);
         ctx.stroke();
       }
-      for (let y = 0; y < canvas.height; y += 50) {
+      for (let y = 0; y < canvas.height; y += 40) {
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(canvas.width, y);

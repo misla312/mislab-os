@@ -8,8 +8,8 @@
 </head>
 <body>
   <div id="viewport-stage">
-    <main id="os-screen" role="application" aria-label="MISLAB Avionics Ground Station 800x480">
-      <!-- Top Status Bar: 30px -->
+    <main id="os-screen" role="application" aria-label="MISLAB Avionics Ground Station 480x320">
+      <!-- Top Status Bar: 24px -->
       <header id="top-bar">
         <button id="sys-status-btn" class="sys-status is-ok" type="button" title="Estado del sistema / Ack Master Caution">
           <span class="status-dot">&#9679;</span>
@@ -23,17 +23,17 @@
         </div>
       </header>
 
-      <!-- Central Viewport: 404px -->
+      <!-- Central Viewport: 260px -->
       <section id="central-area" aria-live="polite"></section>
 
-      <!-- Bottom Softkey Bar: 46px -->
+      <!-- Bottom Softkey Bar: 36px -->
       <footer id="softkey-bar" role="toolbar" aria-label="Softkeys"></footer>
 
       <!-- Screen Dimmer Overlay -->
       <div id="dim-overlay" aria-hidden="true"></div>
     </main>
 
-    <!-- Discreet Simulator Bar Outside 800x480 Frame -->
+    <!-- Discreet Simulator Bar Outside 480x320 Frame -->
     <aside id="sim-help-bar" aria-label="Hardware Keyboard Simulator">
       <div class="sim-keys">
         <span><kbd>&larr;</kbd><kbd>&rarr;</kbd> ENC</span>

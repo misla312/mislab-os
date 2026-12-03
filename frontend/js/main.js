@@ -20,14 +20,8 @@ let hudTimeout = null;
 let standbyClockEl = null;
 
 function updateViewportScale() {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  if (vw <= 805 && vh <= 485) {
-    osScreenEl.style.transform = "scale(1)";
-    return;
-  }
-  const scale = Math.min((vw - 24) / 800, (vh - 44) / 480);
-  osScreenEl.style.transform = `scale(${Math.max(0.5, scale)})`;
+  // Native 480x320 (3.5" 3:2) at scale 1.0 without CSS zoom
+  osScreenEl.style.transform = "none";
 }
 
 function getFormattedTime() {
