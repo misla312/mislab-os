@@ -157,6 +157,7 @@ export function renderConfigView(state, { sendEvent }) {
   const focusedEl = body.querySelector(`[data-cfg-idx="${focusIdx}"]`);
   if (focusedEl) {
     focusedEl.classList.add("enc-focus");
+    requestAnimationFrame(() => focusedEl.scrollIntoView({ block: "nearest" }));
   }
 
   if (
@@ -188,51 +189,41 @@ function renderNetRfTab(body, state, sendEvent) {
   }
 
   body.innerHTML = `
-    <div class="cfg-grid-2">
-      <div class="cfg-col">
-        <div class="cfg-section-title">WI-FI NETWORKS (TAP TO CONNECT)</div>
-        <div class="wifi-list" id="wifi-list">
-          <div class="wifi-item"><span>Scanning...</span></div>
-        </div>
-        <div class="cfg-row" style="border-bottom:none;">
-          <span class="cfg-label">TAILSCALE TUNNEL</span>
-          <button type="button" class="btn-flat ${net.tailscale_enabled ? "is-active" : ""}" id="btn-tailscale" data-cfg-idx="4">
-            ${net.tailscale_enabled ? "ENABLED" : "DISABLED"}
-          </button>
-        </div>
-      </div>
+    <div class="cfg-section-title">WI-FI NETWORKS</div>
+    <div class="wifi-list" id="wifi-list">
+      <div class="wifi-item"><span>Scanning...</span></div>
+    </div>
+    <div class="cfg-row">
+      <span class="cfg-label">TAILSCALE TUNNEL</span>
+      <button type="button" class="btn-flat ${net.tailscale_enabled ? "is-active" : ""}" id="btn-tailscale" data-cfg-idx="4">
+        ${net.tailscale_enabled ? "ENABLED" : "DISABLED"}
+      </button>
+    </div>
 
-      <div class="cfg-col">
-        <div class="cfg-section-title">LORA RF PARAMETERS</div>
-        <div class="cfg-row">
-          <span class="cfg-label">FREQUENCY</span>
-          <span class="cfg-val">${net.lora_freq_mhz} MHz</span>
-        </div>
-        <div class="cfg-row">
-          <span class="cfg-label">SPREADING FACTOR</span>
-          <button type="button" class="btn-flat is-active" id="btn-sf-cycle" data-cfg-idx="5">SF${net.lora_sf}</button>
-        </div>
-        <div class="cfg-row" style="border-bottom:none;">
-          <span class="cfg-label">BANDWIDTH</span>
-          <button type="button" class="btn-flat is-active" id="btn-bw-cycle" data-cfg-idx="6">${net.lora_bw_khz} kHz</button>
-        </div>
+    <div class="cfg-section-title" style="margin-top:4px;">LORA RF (${net.lora_freq_mhz} MHz)</div>
+    <div class="cfg-row">
+      <span class="cfg-label">SPREADING FACTOR</span>
+      <button type="button" class="btn-flat is-active" id="btn-sf-cycle" data-cfg-idx="5">SF${net.lora_sf}</button>
+    </div>
+    <div class="cfg-row">
+      <span class="cfg-label">BANDWIDTH</span>
+      <button type="button" class="btn-flat is-active" id="btn-bw-cycle" data-cfg-idx="6">${net.lora_bw_khz} kHz</button>
+    </div>
 
-        <div class="cfg-section-title" style="margin-top:4px;">BLUETOOTH</div>
-        <div class="cfg-row">
-          <span class="cfg-label">BT RADIO</span>
-          <button type="button" class="btn-flat ${net.bluetooth_enabled ? "is-active" : ""}" id="btn-bt-toggle" data-cfg-idx="7">
-            ${net.bluetooth_enabled ? "ENABLED" : "DISABLED"}
-          </button>
-        </div>
-        <div class="cfg-row">
-          <span class="cfg-label">DEVICE</span>
-          <button type="button" class="btn-flat" id="btn-bt-device" data-cfg-idx="8">${net.bt_device || "NONE"}</button>
-        </div>
-        <div class="cfg-row" style="border-bottom:none;">
-          <span class="cfg-label">${btPairStatus || "PAIRING"}</span>
-          <button type="button" class="btn-flat is-active" id="btn-bt-pair" data-cfg-idx="9">PAIR / CONNECT</button>
-        </div>
-      </div>
+    <div class="cfg-section-title" style="margin-top:4px;">BLUETOOTH</div>
+    <div class="cfg-row">
+      <span class="cfg-label">BT RADIO</span>
+      <button type="button" class="btn-flat ${net.bluetooth_enabled ? "is-active" : ""}" id="btn-bt-toggle" data-cfg-idx="7">
+        ${net.bluetooth_enabled ? "ENABLED" : "DISABLED"}
+      </button>
+    </div>
+    <div class="cfg-row">
+      <span class="cfg-label">DEVICE</span>
+      <button type="button" class="btn-flat" id="btn-bt-device" data-cfg-idx="8">${net.bt_device || "NONE"}</button>
+    </div>
+    <div class="cfg-row" style="border-bottom:none;">
+      <span class="cfg-label">${btPairStatus || "PAIRING"}</span>
+      <button type="button" class="btn-flat is-active" id="btn-bt-pair" data-cfg-idx="9">PAIR / CONNECT</button>
     </div>
   `;
 
@@ -359,42 +350,32 @@ function renderSwitchesTab(body, state, sendEvent) {
   const nextFunc = (curr) => funcs[(funcs.indexOf(curr) + 1) % funcs.length];
 
   body.innerHTML = `
-    <div class="cfg-grid-2">
-      <div class="cfg-col">
-        <div class="cfg-section-title">SWITCH ASSIGNMENTS &amp; ENCODER</div>
-        <div class="cfg-row">
-          <span class="cfg-label">SW1 (BCM ${pins.toggle_switches?.sw1 ?? 23})</span>
-          <button type="button" class="btn-flat is-active" id="btn-sw1-fn" data-cfg-idx="0">${swCfg.sw1}</button>
-        </div>
-        <div class="cfg-row">
-          <span class="cfg-label">SW2 (BCM ${pins.toggle_switches?.sw2 ?? 24})</span>
-          <button type="button" class="btn-flat is-active" id="btn-sw2-fn" data-cfg-idx="1">${swCfg.sw2}</button>
-        </div>
-        <div class="cfg-row" style="border-bottom:none;">
-          <span class="cfg-label">INVERT ENCODER</span>
-          <button type="button" class="btn-flat ${swCfg.invert_encoder ? "is-amber" : ""}" id="btn-inv-enc" data-cfg-idx="2">
-            ${swCfg.invert_encoder ? "INVERTED" : "NORMAL"}
-          </button>
-        </div>
-      </div>
+    <div class="cfg-row">
+      <span class="cfg-label">SW1 (BCM ${pins.toggle_switches?.sw1 ?? 23})</span>
+      <button type="button" class="btn-flat is-active" id="btn-sw1-fn" data-cfg-idx="0">${swCfg.sw1}</button>
+    </div>
+    <div class="cfg-row">
+      <span class="cfg-label">SW2 (BCM ${pins.toggle_switches?.sw2 ?? 24})</span>
+      <button type="button" class="btn-flat is-active" id="btn-sw2-fn" data-cfg-idx="1">${swCfg.sw2}</button>
+    </div>
+    <div class="cfg-row">
+      <span class="cfg-label">INVERT ENCODER</span>
+      <button type="button" class="btn-flat ${swCfg.invert_encoder ? "is-amber" : ""}" id="btn-inv-enc" data-cfg-idx="2">
+        ${swCfg.invert_encoder ? "INVERTED" : "NORMAL"}
+      </button>
+    </div>
 
-      <div class="cfg-col">
-        <div class="cfg-section-title">GPIO LIVE TESTER (${state.config.simulation_mode ? "SIM" : "BCM"})</div>
-        <div class="gpio-matrix">
-          <div class="gpio-cell ${gpio.sw1 ? "is-high" : ""}"><span>SW1</span><span>${gpio.sw1 ?? 0}</span></div>
-          <div class="gpio-cell ${gpio.sw2 ? "is-high" : ""}"><span>SW2</span><span>${gpio.sw2 ?? 0}</span></div>
-          <div class="gpio-cell ${gpio.home ? "is-high" : ""}"><span>HOME</span><span>${gpio.home ?? 0}</span></div>
-          <div class="gpio-cell ${gpio.key1 ? "is-high" : ""}"><span>KEY1</span><span>${gpio.key1 ?? 0}</span></div>
-          <div class="gpio-cell ${gpio.key2 ? "is-high" : ""}"><span>KEY2</span><span>${gpio.key2 ?? 0}</span></div>
-          <div class="gpio-cell ${gpio.key3 ? "is-high" : ""}"><span>KEY3</span><span>${gpio.key3 ?? 0}</span></div>
-          <div class="gpio-cell ${gpio.key4 ? "is-high" : ""}"><span>KEY4</span><span>${gpio.key4 ?? 0}</span></div>
-          <div class="gpio-cell ${gpio.enc_sw ? "is-high" : ""}"><span>ENC_SW</span><span>${gpio.enc_sw ?? 0}</span></div>
-          <div class="gpio-cell ${gpio.enc_dir ? "is-high" : ""}"><span>ENC_DIR</span><span>${gpio.enc_dir ?? 0}</span></div>
-        </div>
-        <div style="font-size:11px;color:var(--gray);margin-top:4px;">
-          EC11: CLK=${pins.encoder_ec11?.clk ?? 17} DT=${pins.encoder_ec11?.dt ?? 27} SW=${pins.encoder_ec11?.sw ?? 22} | HOME=${pins.home_button ?? 26}
-        </div>
-      </div>
+    <div class="cfg-section-title" style="margin-top:4px;">GPIO LIVE (${state.config.simulation_mode ? "SIM" : "BCM"}) // EC11:${pins.encoder_ec11?.clk ?? 17}/${pins.encoder_ec11?.dt ?? 27}/${pins.encoder_ec11?.sw ?? 22} HOME:${pins.home_button ?? 26}</div>
+    <div class="gpio-matrix">
+      <div class="gpio-cell ${gpio.sw1 ? "is-high" : ""}"><span>SW1</span><span>${gpio.sw1 ?? 0}</span></div>
+      <div class="gpio-cell ${gpio.sw2 ? "is-high" : ""}"><span>SW2</span><span>${gpio.sw2 ?? 0}</span></div>
+      <div class="gpio-cell ${gpio.home ? "is-high" : ""}"><span>HOME</span><span>${gpio.home ?? 0}</span></div>
+      <div class="gpio-cell ${gpio.key1 ? "is-high" : ""}"><span>KEY1</span><span>${gpio.key1 ?? 0}</span></div>
+      <div class="gpio-cell ${gpio.key2 ? "is-high" : ""}"><span>KEY2</span><span>${gpio.key2 ?? 0}</span></div>
+      <div class="gpio-cell ${gpio.key3 ? "is-high" : ""}"><span>KEY3</span><span>${gpio.key3 ?? 0}</span></div>
+      <div class="gpio-cell ${gpio.key4 ? "is-high" : ""}"><span>KEY4</span><span>${gpio.key4 ?? 0}</span></div>
+      <div class="gpio-cell ${gpio.enc_sw ? "is-high" : ""}"><span>ENC_SW</span><span>${gpio.enc_sw ?? 0}</span></div>
+      <div class="gpio-cell ${gpio.enc_dir ? "is-high" : ""}"><span>ENC_DIR</span><span>${gpio.enc_dir ?? 0}</span></div>
     </div>
   `;
 
@@ -533,14 +514,14 @@ function renderSystemTab(body, state, sendEvent) {
       <span class="cfg-val">MISLAB // OS v1.0</span>
     </div>
     <div class="cfg-row">
-      <span class="cfg-label">DISK FREE SPACE</span>
-      <span class="cfg-val">${t.disk_free_gb ?? "--"} GB / ${t.disk_total_gb ?? "--"} GB</span>
+      <span class="cfg-label">DISK FREE</span>
+      <span class="cfg-val">${t.disk_free_gb ?? "--"} / ${t.disk_total_gb ?? "--"} GB</span>
     </div>
     <div class="cfg-row">
-      <span class="cfg-label">REPOSITORY SYNC</span>
-      <div style="display:flex;gap:10px;align-items:center;">
-        <span style="font-size:11px;color:var(--gray)">${gitSyncMsg}</span>
-        <button type="button" class="btn-flat is-active" id="btn-git-sync" data-cfg-idx="0">GIT SYNC &amp; RELOAD</button>
+      <span class="cfg-label">GIT SYNC</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span style="font-size:10px;color:var(--gray);max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${gitSyncMsg}</span>
+        <button type="button" class="btn-flat is-active" id="btn-git-sync" data-cfg-idx="0">SYNC &amp; RELOAD</button>
       </div>
     </div>
     <div class="cfg-row">
@@ -550,11 +531,11 @@ function renderSystemTab(body, state, sendEvent) {
       </button>
     </div>
     <div class="cfg-row" style="border-bottom:none;">
-      <span class="cfg-label">ALERT SIMULATOR</span>
+      <span class="cfg-label">ALERTS</span>
       <div style="display:flex;gap:6px;">
-        <button type="button" class="btn-flat is-amber" id="btn-test-caution" data-cfg-idx="2">CPU TEMP</button>
-        <button type="button" class="btn-flat is-danger" id="btn-test-warn" data-cfg-idx="3">LORA LOST</button>
-        <button type="button" class="btn-flat is-active" id="btn-clear-alert" data-cfg-idx="4">CLEAR ALERT</button>
+        <button type="button" class="btn-flat is-amber" id="btn-test-caution" data-cfg-idx="2">TEMP</button>
+        <button type="button" class="btn-flat is-danger" id="btn-test-warn" data-cfg-idx="3">LORA</button>
+        <button type="button" class="btn-flat is-active" id="btn-clear-alert" data-cfg-idx="4">CLEAR</button>
       </div>
     </div>
   `;
@@ -584,10 +565,10 @@ function renderSystemTab(body, state, sendEvent) {
         } else {
           renderSystemTab(body, state, sendEvent);
         }
+      })
+      .catch(() => {
+        gitSyncMsg = "SYNC ERR";
+        renderSystemTab(body, state, sendEvent);
       });
-  });
-
-  body.querySelector("#btn-test-caution").addEventListener("click", () => {
-    sendEvent({ type: "trigger_caution", message: "TEST MASTER CAUTION" });
   });
 }

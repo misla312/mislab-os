@@ -253,6 +253,12 @@ class StateManager:
                 self.screensaver_active = True
                 changed = True
 
+        # 4. Reset momentary GPIO pulse indicators after 1s tick
+        for k in ("key1", "key2", "key3", "key4", "home", "enc_sw", "enc_dir"):
+            if self.gpio_live.get(k, 0) != 0:
+                self.gpio_live[k] = 0
+                changed = True
+
         return changed
 
     def refresh_telemetry(self) -> Dict[str, Any]:
@@ -403,8 +409,25 @@ class StateManager:
         elif action == "go_home":
             self.active_view = "standby"
 
+    def _reset_momentary_gpio(self) -> None:
+        for k in ("key1", "key2", "key3", "key4", "home", "enc_sw", "enc_dir"):
+            self.gpio_live[k] = 0
+
+    def _apply_switch_effects(self) -> None:
+        sw_cfg = self.config.get("switches", {})
+        night_active = (
+            (sw_cfg.get("sw1") == "NIGHT_MODE" and self.sw1)
+            or (sw_cfg.get("sw2") == "NIGHT_MODE" and self.sw2)
+        )
+        if sw_cfg.get("sw1") == "NIGHT_MODE" or sw_cfg.get("sw2") == "NIGHT_MODE":
+            new_theme = "NIGHT" if night_active else "DAY"
+            if self.config["display"].get("theme") != new_theme:
+                self.config["display"]["theme"] = new_theme
+                save_system_config(self.config)
+
     def handle_event(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         self.last_activity_ts = time.time()
+        self._reset_momentary_gpio()
         event_type = payload.get("type")
 
         # Smart Standby: any hardware input wakes MFD and consumes that first touch
@@ -477,11 +500,13 @@ class StateManager:
         elif event_type == "toggle_sw1":
             self.sw1 = not self.sw1
             self.gpio_live["sw1"] = 1 if self.sw1 else 0
+            self._apply_switch_effects()
             self._record_event("SW1", f"SW1: {'ON' if self.sw1 else 'OFF'}")
 
         elif event_type == "toggle_sw2":
             self.sw2 = not self.sw2
             self.gpio_live["sw2"] = 1 if self.sw2 else 0
+            self._apply_switch_effects()
             self._record_event("SW2", f"SW2: {'ON' if self.sw2 else 'OFF'}")
 
         elif event_type == "set_config_tab":

@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Set
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -50,9 +50,9 @@ async def _telemetry_loop() -> None:
     while True:
         await asyncio.sleep(1.0)
         tick += 1
-        changed = state_manager.tick_background()
+        changed = await asyncio.to_thread(state_manager.tick_background)
         if manager.active_connections and (changed or tick % 3 == 0):
-            payload = state_manager.refresh_telemetry()
+            payload = await asyncio.to_thread(state_manager.refresh_telemetry)
             await manager.broadcast(payload)
 
 
@@ -70,6 +70,17 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="MISLAB // Avionics Ground Station", version="1.0.0", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def disable_static_cache(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    return response
+
+
 app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
 
@@ -85,12 +96,14 @@ async def get_state() -> dict:
 
 @app.get("/api/wifi-scan")
 async def api_wifi_scan() -> dict:
-    return {"networks": scan_wifi_networks()}
+    networks = await asyncio.to_thread(scan_wifi_networks)
+    return {"networks": networks}
 
 
 @app.get("/api/bt-scan")
 async def api_bt_scan() -> dict:
-    return {"devices": scan_bluetooth_devices()}
+    devices = await asyncio.to_thread(scan_bluetooth_devices)
+    return {"devices": devices}
 
 
 @app.post("/api/bt-pair")
@@ -98,25 +111,29 @@ async def api_bt_pair(payload: dict) -> dict:
     mac = str(payload.get("mac", ""))
     name = str(payload.get("name", "DEVICE"))
     sim = bool(state_manager.config.get("simulation_mode", True))
-    return pair_bluetooth_device(mac, name, sim)
+    return await asyncio.to_thread(pair_bluetooth_device, mac, name, sim)
 
 
-@app.post("/api/system/git-sync")
-async def api_git_sync() -> dict:
+def _run_git_sync() -> dict:
     try:
         res = subprocess.run(
-            ["git", "pull"],
+            ["git", "pull", "--ff-only"],
             cwd=str(BASE_DIR),
             capture_output=True,
             text=True,
-            timeout=10,
+            timeout=15,
         )
         return {
             "ok": res.returncode == 0,
             "output": (res.stdout or res.stderr or "OK").strip()[:200],
         }
     except Exception as exc:
-        return {"ok": False, "output": f"SIM/ERR: {exc}"}
+        return {"ok": False, "output": f"ERR: {exc}"}
+
+
+@app.post("/api/system/git-sync")
+async def api_git_sync() -> dict:
+    return await asyncio.to_thread(_run_git_sync)
 
 
 @app.post("/api/system/power/{action}")

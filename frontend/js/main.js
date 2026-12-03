@@ -195,7 +195,9 @@ function renderScreensaver(state) {
 function renderState(state) {
   currentState = state;
   renderTopBar(state);
-  renderCentralArea(state);
+  if (!document.querySelector(".kbd-modal")) {
+    renderCentralArea(state);
+  }
   renderSoftkeys(state);
   renderScreensaver(state);
 }

@@ -2,6 +2,8 @@ import { openQwertyModal } from "/static/js/config_view.js";
 
 let lastTxPromptSeq = 0;
 let lastEncScrollSeq = 0;
+let lastPacketCount = 0;
+let lastScrollTop = 0;
 
 export function renderLoraTerminal(app, { state, sendEvent }) {
   const lora = state.lora_state || { rssi: null, snr: null, rx_count: 0, loss_count: 0, packets: [] };
@@ -59,11 +61,22 @@ export function renderLoraTerminal(app, { state, sendEvent }) {
   `;
 
   const logList = container.querySelector("#lora-log-list");
-  requestAnimationFrame(() => {
-    if (logList) {
-      logList.scrollTop = logList.scrollHeight;
+  if (logList) {
+    if (lora.packets.length !== lastPacketCount) {
+      lastPacketCount = lora.packets.length;
+      requestAnimationFrame(() => {
+        logList.scrollTop = logList.scrollHeight;
+        lastScrollTop = logList.scrollTop;
+      });
+    } else {
+      requestAnimationFrame(() => {
+        logList.scrollTop = lastScrollTop;
+      });
     }
-  });
+    logList.addEventListener("scroll", () => {
+      lastScrollTop = logList.scrollTop;
+    });
+  }
 
   // Encoder scroll through message history
   if (
@@ -74,7 +87,10 @@ export function renderLoraTerminal(app, { state, sendEvent }) {
     lastEncScrollSeq = state.last_event.seq;
     if (logList) {
       const delta = state.last_event.label.includes("+1") ? 48 : -48;
-      logList.scrollTop += delta;
+      requestAnimationFrame(() => {
+        logList.scrollTop += delta;
+        lastScrollTop = logList.scrollTop;
+      });
     }
   }
 

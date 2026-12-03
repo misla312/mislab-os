@@ -9,8 +9,8 @@ export function renderDiagLogs(app, { state }) {
 
   container.innerHTML = `
     <div class="bench-header">
-      <span>DIAGNOSTICS // ALERT &amp; EVENT LOGS</span>
-      <span>[1] ACK ACTIVE ALERT</span>
+      <span>DIAG // ALERTS &amp; LOGS</span>
+      <span>ACK: KEY 1</span>
     </div>
     <div class="lora-log-list">
       ${

@@ -32,14 +32,14 @@ export function renderBenchInstrument(app, { state }) {
     container.innerHTML = `
       ${headerHtml}
       <div class="scope-layout">
-        <canvas id="scope-canvas" width="350" height="236"></canvas>
+        <canvas id="scope-canvas" width="330" height="234"></canvas>
         <div class="scope-readouts">
-          <div class="scope-stat"><span>SCALE</span><strong>0-${vmax}V</strong></div>
-          <div class="scope-stat"><span>TIMEBASE</span><strong>${b.scope_timebase_ms} ms</strong></div>
-          <div class="scope-stat"><span>Vmax</span><strong>${(vmax * 0.94).toFixed(2)} V</strong></div>
-          <div class="scope-stat"><span>Vmin</span><strong>0.12 V</strong></div>
-          <div class="scope-stat"><span>Vavg</span><strong>${vavg} V</strong></div>
-          <div class="scope-stat"><span>FREQ</span><strong>${freq} Hz</strong></div>
+          <div class="scope-stat"><span>SCL</span><strong>0-${vmax}V</strong></div>
+          <div class="scope-stat"><span>TB</span><strong>${b.scope_timebase_ms}ms</strong></div>
+          <div class="scope-stat"><span>Vmax</span><strong>${(vmax * 0.94).toFixed(2)}V</strong></div>
+          <div class="scope-stat"><span>Vmin</span><strong>0.12V</strong></div>
+          <div class="scope-stat"><span>Vavg</span><strong>${vavg}V</strong></div>
+          <div class="scope-stat"><span>FREQ</span><strong>${freq}Hz</strong></div>
           <div class="scope-stat"><span>TRIG</span><strong style="color:${b.scope_hold ? "var(--amber)" : "var(--green)"}">${b.scope_hold ? "HOLD" : "RUN"}</strong></div>
         </div>
       </div>
